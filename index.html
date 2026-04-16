@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REGUTRACE AI | Federal Regulatory Compliance Portal</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gold: #c5a059;
+            --navy-blue: #001a33;
+            --deep-slate: #0d1621;
+            --status-green: #27ae60;
+            --alert-red: #e74c3c;
+            --text-light: #f4f4f4;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background-color: #05080a;
+            color: var(--text-light);
+            overflow-x: hidden;
+        }
+        #notification-box {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            width: 320px;
+            z-index: 10001;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .status-popup {
+            background: rgba(0, 26, 51, 0.95);
+            border-left: 5px solid var(--primary-gold);
+            padding: 15px;
+            border-radius: 4px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            animation: slideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(150%); }
+            to { transform: translateX(0); }
+        }
+        nav {
+            background: var(--navy-blue);
+            padding: 18px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--primary-gold);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .brand { font-size: 1.6rem; font-weight: 800; letter-spacing: 1.5px; }
+        .brand span { color: var(--primary-gold); }
+        .system-badge { 
+            font-size: 0.4rem; 
+            background: rgba(197, 160, 89, 0.1);
+            padding: 5px 12px;
+            border: 1px solid var(--primary-gold);
+            border-radius: 20px;
+            color: var(--primary-gold);
+        }
+
+        #hero-interface {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 85vh;
+            padding: 40px 20px;
+            background: radial-gradient(circle at center, #0d1621 0%, #05080a 100%);
+        }
+        .main-container {
+            background: var(--deep-slate);
+            border: 1px solid rgba(197, 160, 89, 0.2);
+            padding: 50px;
+            max-width: 800px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+        }
+        .shield-logo {
+            font-size: 5.5rem;
+            color: var(--primary-gold);
+            margin-bottom: 25px;
+            filter: drop-shadow(0 0 20px rgba(197, 160, 89, 0.3));
+        }
+        .hero-title { font-size: 2.2rem; margin-bottom: 20px; color: #fff; }
+        .hero-desc {
+            color: #a0aec0;
+            margin-bottom: 35px;
+            line-height: 1.1;
+            font-size: 20px;
+        }
+        .action-btn {
+            background: linear-gradient(135deg, #c5a059 0%, #a68545 100%);
+            color: #001a33;
+            padding: 20px 50px;
+            border: none;
+            font-weight: 800;
+            font-size: 15px;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .action-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 30px rgba(197, 160, 89, 0.4);
+        }
+
+        #monitor-section {
+            display: none;
+            padding: 30px;
+            height: calc(100vh - 85px);
+            flex-direction: column;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .search-container {
+            margin-bottom: 25px;
+            display: flex;
+            background: #111b27;
+            border: 1px solid #2d3748;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: border 0.3s;
+        }
+        .search-container:focus-within { border-color: var(--primary-gold); }
+        .search-container input {
+            flex-grow: 1;
+            background: transparent;
+            border: none;
+            padding: 15px 20px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+        }
+        .search-btn {
+            background: var(--primary-gold);
+            color: #000;
+            border: none;
+            padding: 0 30px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .monitor-panel {
+            background: #000;
+            border: 1px solid #1a2a3a;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            overflow: hidden;
+        }
+        .panel-header {
+            padding: 12px 20px;
+            background: #111b27;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #2d3748;
+            font-size: 0.8rem;
+            color: #718096;
+        }
+        .stream-view {
+            padding: 20px;
+            overflow-y: auto;
+            flex-grow: 1;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #a0aec0;
+        }
+        .violation-entry {
+            color: var(--alert-red);
+            background: rgba(231, 76, 60, 0.08);
+            padding: 8px 15px;
+            margin: 5px 0;
+            border-left: 4px solid var(--alert-red);
+            display: block;
+        }
+        .success-entry { color: var(--status-green); }
+        .progress-track {
+            height: 5px;
+            background: #1a2a3a;
+            width: 100%;
+        }
+        .progress-bar {
+            height: 100%;
+            background: var(--primary-gold);
+            width: 0%;
+            transition: width 0.3s;
+            box-shadow: 0 0 10px var(--primary-gold);
+        }
+        .footer-nav {
+            padding: 20px;
+            text-align: center;
+            background: #05080a;
+            border-top: 1px solid #1a2a3a;
+        }
+        .confirm-btn {
+            display: none;
+            background: var(--status-green);
+            color: white;
+            padding: 18px;
+            border: none;
+            width: 100%;
+            margin-top: 20px;
+            cursor: pointer;
+            font-weight: 800;
+            border-radius: 6px;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="brand">REGU<span>TRACE</span> AI</div>
+    <div class="system-badge"><i class="fas fa-server"></i> ENCRYPTED GOV UPLINK</div>
+</nav>
+
+<div id="notification-box"></div>
+
+<section id="hero-interface">
+    <div class="main-container">
+        <i class="fas fa-shield-check shield-logo"></i>
+        <h1 class="hero-title">National Security & Compliance</h1>
+        <p class="hero-desc">
+            Authorized artificial intelligence gateway for real-time regulatory oversight. 
+            ReguTrace AI identifies non-compliance, financial misconduct, and illicit 
+            communication patterns to ensure public safety and institutional integrity.
+        </p>
+        <button class="action-btn" onclick="initializeSystem()">
+            Begin Regulatory Analysis
+        </button>
+    </div>
+</section>
+
+<section id="monitor-section">
+    <div class="search-container">
+        <input type="text" id="id-query" placeholder="Enter Identification, Phone Number, or Digital ID for deep scan...">
+        <button class="search-btn" onclick="executeTargetedScan()">
+            <i class="fas fa-search"></i>
+        </button>
+    </div>
+
+    <div class="monitor-panel">
+        <div class="panel-header">
+            <span>NETWORK STATUS: <span id="status-text" style="color: var(--primary-gold);">IDLE</span></span>
+            <span>SYSTEM_TIME: <span id="clock">--:--:--</span></span>
+        </div>
+        <div class="progress-track">
+            <div class="progress-bar" id="load-filler"></div>
+        </div>
+        <div class="stream-view" id="terminal-feed"></div>
+    </div>
+    
+    <button class="confirm-btn" id="nav-btn" onclick="finalizeSession()">
+        GENERATE OFFICIAL COMPLIANCE REPORT
+    </button>
+</section>
+
+<div class="footer-nav">
+    <p style="font-size: 0.75rem; color: #4a5568;">&copy; 2026 FEDERAL GOVERNMENT OF NIGERIA | DEPARTMENT OF REGULATORY TECHNOLOGY</p>
+</div>
+
+<script>
+    const feed = document.getElementById('terminal-feed');
+    const filler = document.getElementById('load-filler');
+    const statusText = document.getElementById('status-text');
+    let isActive = false;
+    let currentProgress = 0;
+
+    setInterval(() => {
+        document.getElementById('clock').innerText = new Date().toLocaleTimeString();
+    }, 1000);
+
+    function logEvent(msg, type = 'normal') {
+        const line = document.createElement('div');
+        if(type === 'alert') line.className = 'violation-entry';
+        if(type === 'success') line.className = 'success-entry';
+        line.innerHTML = `<span style="color: #4a5568;">[${new Date().toLocaleTimeString()}]</span> ${msg}`;
+        feed.appendChild(line);
+        feed.scrollTop = feed.scrollHeight;
+    }
+
+    function initializeSystem() {
+        document.getElementById('hero-interface').style.display = 'none';
+        document.getElementById('monitor-section').style.display = 'flex';
+        statusText.innerText = "ACTIVE_SCANNING";
+        triggerGlobalScan();
+    }
+
+    function triggerGlobalScan() {
+        if(isActive) return;
+        isActive = true;
+        
+        const sequence = setInterval(() => {
+            const nodes = [
+                "Intercepting communication metadata...",
+                "Analyzing cross-border financial logs...",
+                "Cross-referencing Digital ID databases...",
+                "Filtering social sentiment for public safety threats...",
+                "Validating network transaction integrity...",
+                "Monitoring bandwidth for unauthorized encrypted tunnels..."
+            ];
+
+            logEvent(nodes[Math.floor(Math.random() * nodes.length)]);
+
+            if(Math.random() > 0.90) {
+                logEvent("CRITICAL ANOMALY: Possible illicit financial agreement detected via messaging API.", "alert");
+                pushNotification("THREAT DETECTED", "Non-compliant pattern identified.", "fa-exclamation-triangle");
+            }
+
+            currentProgress += 1.2;
+            filler.style.width = currentProgress + "%";
+
+            if(currentProgress >= 100) {
+                clearInterval(sequence);
+                statusText.innerText = "ANALYSIS_COMPLETE";
+                statusText.style.color = "#27ae60";
+                document.getElementById('nav-btn').style.display = "block";
+            }
+        }, 250);
+    }
+
+    function executeTargetedScan() {
+        const input = document.getElementById('id-query').value;
+        if(!input) return;
+        feed.innerHTML = "";
+        currentProgress = 0;
+        logEvent(`Initiating high-priority investigation on target: ${input}`, 'success');
+        pushNotification("TARGET LOCKED", "Deep analysis in progress.", "fa-user-check");
+    }
+
+    function pushNotification(title, msg, icon) {
+        const box = document.getElementById('notification-box');
+        const toast = document.createElement('div');
+        toast.className = 'status-popup';
+        toast.innerHTML = `<strong><i class="fas ${icon}"></i> ${title}</strong><p style="font-size:0.85rem; margin-top:5px; color:#cbd5e0;">${msg}</p>`;
+        box.appendChild(toast);
+        setTimeout(() => toast.remove(), 4500);
+    }
+
+    function finalizeSession() {
+        window.location.href = "page2.html";
+    }
+</script>
+
+</body>
+</html>
