@@ -83,6 +83,88 @@
             .sidebar { display: none; }
             #push-container { width: 90%; left: 5%; right: 5%; }
         }
+        
+         
+        .cmd-line-fixed {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 70px;
+            background: #000; display: flex; align-items: center;
+            padding: 0 15px; border-top: 2px solid var(--gold); z-index: 9999;
+        }
+        .cmd-line-fixed input { 
+            flex: 1; background: transparent; border: none; 
+            color: var(--terminal-green); outline: none; padding: 10px; font-size: 1rem; 
+        }
+        
+        
+        #map-overlay {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 200px;
+    height: 150px;
+    background: #000;
+    border: 1px solid var(--gold);
+    display: none;
+    z-index: 100;
+}
+
+#map-img {
+    width: 100%;
+    height: 100%;
+    opacity: 0.3;
+}
+
+#user-dot {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: red;
+    border-radius: 50%;
+    top: 60%;
+    left: 50%;
+    animation: moveDot 5s infinite alternate;
+}
+
+@keyframes moveDot {
+    from { transform: translate(0,0); }
+    to { transform: translate(20px, -15px); }
+}
+
+/* NUMBER PANEL */
+#number-panel {
+    position: absolute;
+    bottom: 80px;
+    left: 20px;
+    background: #000;
+    border: 1px solid var(--gold);
+    padding: 10px;
+    display: none;
+}
+
+.number-item {
+    padding: 8px;
+    margin: 5px 0;
+    background: #111;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.number-item:hover {
+    background: var(--gold);
+    color: black;
+}
+
+/* TOGGLE BUTTON */
+#toggle-numbers {
+    position: absolute;
+    bottom: 90px;
+    right: 20px;
+    background: var(--gold);
+    border: none;
+    padding: 10px;
+    cursor: pointer;
+}
+       
     </style>
 </head>
 <body>
@@ -114,6 +196,22 @@
             <h3 style="color:var(--gold); margin-bottom:20px;">[!] ACTIVE NETWORK NODES DETECTED:</h3>
             <div id="target-list-area"></div>
         </div>
+        
+        
+        <div id="map-overlay">
+    <img src="map.png" id="map-img">
+    <div id="user-dot"></div>
+</div>
+
+<div id="number-panel">
+    <div id="number-list"></div>
+</div>
+
+<button id="toggle-numbers">
+    <i class="fas fa-layer-group"></i>
+</button>
+        
+        
         <div id="log-stream"></div>
     </div>
 
@@ -125,12 +223,15 @@
         <p style="color:#555; font-size:0.6rem; margin-bottom:10px;">LIVE TRAFFIC NODES</p>
         <div id="node-activity"></div>
     </div>
+    
+    
+    <div class="cmd-line-fixed">
+    <span style="color:var(--gold); font-weight:bold;">AI_PROMPT></span>
+    <input type="text" id="cmd-input" placeholder="Ask AI or Enter Code...">
+    <i class="fas fa-paper-plane" onclick="handleCmd()" style="color:var(--gold); cursor:pointer; font-size: 1.2rem; margin-left: 10px;"></i>
+</div>
 
-    <div class="cmd-line">
-        <span style="color:var(--gold); margin-right:10px;">SYSTEM@ROOT:></span>
-        <input type="text" id="cmd-input" placeholder="Execute protocol or USSD command...">
-        <i class="fas fa-terminal" onclick="handleCmd()" style="color:var(--gold); cursor:pointer;"></i>
-    </div>
+   
 </div>
 
 <div id="success-modal" class="full-overlay">
@@ -144,91 +245,203 @@
 </div>
 
 <script>
-    const logStream = document.getElementById('log-stream');
-    const loadBar = document.getElementById('load-bar');
-    const targetArea = document.getElementById('target-list-area');
+
+const logStream = document.getElementById('log-stream');
+const loadBar = document.getElementById('load-bar');
+const targetArea = document.getElementById('target-list-area');
+
+const numberPanel = document.getElementById('number-panel');
+const numberList = document.getElementById('number-list');
+const mapOverlay = document.getElementById('map-overlay');
+
+const toggleBtn = document.getElementById('toggle-numbers');
+
+
+let progress = 0;
+const loadInt = setInterval(() => {
+    progress += 4;
+    loadBar.style.width = progress + "%";
+
+    if(progress >= 100) {
+        clearInterval(loadInt);
+        document.getElementById('loader-overlay').style.display = 'none';
+        document.getElementById('main-system').style.display = 'grid';
+        showNodes();
+    }
+}, 50);
+
+
+function showNodes() {
+    document.getElementById('selection-view').style.display = "block";
+    targetArea.innerHTML = "";
+
+    for(let i=0; i<10; i++) {
+        const num = "+234 " + (800 + Math.floor(Math.random()*200)) + " XXX " + Math.floor(1000 + Math.random()*9000);
+
+        const div = document.createElement('div');
+        div.className = "target-card";
+        div.innerHTML = `
+            <strong>NODE_ID: ${num}</strong><br>
+            <small style="color:#666">Status: Unencrypted Traffic Detected</small>
+        `;
+
+        div.onclick = () => startMonitoring(num);
+        targetArea.appendChild(div);
+    }
+}
+
+
+function startMonitoring(node) {
+    document.getElementById('selection-view').style.display = "none";
+    document.getElementById('current-target-name').innerText = node;
+    document.getElementById('net-badge').innerText = "LIVE_UPLINK";
+
     
-    let progress = 0;
-    const loadInt = setInterval(() => {
-        progress += 4;
-        loadBar.style.width = progress + "%";
-        if(progress >= 100) {
-            clearInterval(loadInt);
-            document.getElementById('loader-overlay').style.display = 'none';
-            document.getElementById('main-system').style.display = 'grid';
-            showNodes();
+    toggleBtn.style.display = "block";
+
+    setInterval(() => {
+        const logs = [
+            "Intercepting incoming SMS packet...",
+            "Location sync: Lat 9.0765, Long 7.3986 (Abuja, NG)",
+            "Bank alert metadata captured: NGN 15,000 Debit",
+            "App usage: WhatsApp (Active for 4m 12s)",
+            "Connection redirected through secure proxy node",
+            "Bypassing application-layer firewall..."
+        ];
+
+        const div = document.createElement('div');
+        div.style.marginBottom = "5px";
+        div.innerHTML = `
+            <span style="color:#444">[${new Date().toLocaleTimeString()}]</span> 
+            ${logs[Math.floor(Math.random()*logs.length)]}
+        `;
+
+        logStream.prepend(div);
+    }, 1500);
+
+    setInterval(triggerAlert, 10000);
+}
+
+
+function triggerAlert() {
+    const container = document.getElementById('push-container');
+
+    const alert = document.createElement('div');
+    alert.className = "push-notif-new";
+    alert.innerHTML = `
+        <strong style="color:var(--gold)">SECURITY ADVISORY</strong>
+        <p style="font-size:0.7rem; margin-top:5px;">
+        Unauthorized attempt to access target device coordinates.
+        </p>
+    `;
+
+    container.appendChild(alert);
+    setTimeout(() => alert.remove(), 5000);
+}
+
+
+function handleCmd() {
+    const input = document.getElementById('cmd-input');
+    if(!input.value) return;
+
+    let fill = 0;
+    const bar = document.getElementById('success-fill');
+
+    document.getElementById('success-modal').style.display = "flex";
+    document.getElementById('success-title').innerText = "PROCESSING QUERY...";
+    document.getElementById('success-msg').innerText = "Analyzing input...";
+
+    const int = setInterval(() => {
+        fill += 5;
+        bar.style.width = fill + "%";
+
+        if(fill >= 100) {
+            clearInterval(int);
+            processAI(input.value);
         }
-    }, 50);
+    }, 80);
 
-    function showNodes() {
-        document.getElementById('selection-view').style.display = "block";
-        targetArea.innerHTML = "";
-        for(let i=0; i<10; i++) {
-            const num = "+234 " + (800 + Math.floor(Math.random()*200)) + " XXX " + Math.floor(1000 + Math.random()*9000);
-            const div = document.createElement('div');
-            div.className = "target-card";
-            div.innerHTML = `<strong>NODE_ID: ${num}</strong><br><small style="color:#666">Status: Unencrypted Traffic Detected</small>`;
-            div.onclick = () => startMonitoring(num);
-            targetArea.appendChild(div);
-        }
+    input.value = "";
+}
+
+function processAI(query) {
+    query = query.toLowerCase();
+
+    let response = "No intelligence match found.";
+
+    if(query.includes("fraud")) {
+        response = "Financial anomaly detected.";
+    }
+    else if(query.includes("location")) {
+        response = "Geolocation cluster detected.";
+    }
+    else if(query.includes("bank")) {
+        response = "Transaction logs show irregular behavior.";
+    }
+    else if(query.includes("network")) {
+        response = "Unsecured communication channel detected.";
+    }
+    else if(query.includes("id") || query.includes("nin")) {
+        response = "Identity linked to suspicious activities.";
+    }
+    else {
+        response = "Monitoring continues. No major threat.";
     }
 
-    function startMonitoring(node) {
-        document.getElementById('selection-view').style.display = "none";
-        document.getElementById('current-target-name').innerText = node;
-        document.getElementById('net-badge').innerText = "LIVE_UPLINK";
+    document.getElementById('success-title').innerText = "AI_INTEL_REPORT";
+    document.getElementById('success-msg').innerText = response;
+}
+
+function closeModals() {
+    document.getElementById('success-modal').style.display = 'none';
+}
+
+
+toggleBtn.addEventListener('click', () => {
+    if(numberPanel.style.display === "block"){
+        numberPanel.style.display = "none";
+    } else {
+        numberPanel.style.display = "block";
+    }
+});
+
+
+for(let i=0; i<5; i++) {
+    const num = document.createElement('div');
+    num.className = "number-item";
+    num.innerText = "NODE_" + (100 + i);
+
+    num.onclick = () => {
+
         
-        setInterval(() => {
-            const logs = [
-                "Intercepting incoming SMS packet...",
-                "Location sync: Lat 9.0765, Long 7.3986 (Abuja, NG)",
-                "Bank alert metadata captured: NGN 15,000 Debit",
-                "App usage: WhatsApp (Active for 4m 12s)",
-                "Connection redirected through secure proxy node",
-                "Bypassing application-layer firewall..."
-            ];
-            const div = document.createElement('div');
-            div.style.marginBottom = "5px";
-            div.innerHTML = `<span style="color:#444">[${new Date().toLocaleTimeString()}]</span> ${logs[Math.floor(Math.random()*logs.length)]}`;
-            logStream.prepend(div);
-        }, 1500);
+        logStream.innerHTML = `
+            <div style="color:var(--gold)">
+            [PROCESSING] Fetching intelligence for ${num.innerText}...
+            </div>
+        `;
 
-        setInterval(triggerAlert, 10000);
-    }
-
-    function triggerAlert() {
-        const container = document.getElementById('push-container');
-        const alert = document.createElement('div');
-        alert.className = "push-notif-new";
-        alert.innerHTML = `<strong style="color:var(--gold)">SECURITY ADVISORY</strong><p style="font-size:0.7rem; margin-top:5px;">Unauthorized attempt to access target device coordinates. Counter-measures active.</p>`;
-        container.appendChild(alert);
-        setTimeout(() => alert.remove(), 5000);
-    }
-
-    function handleCmd() {
-        const input = document.getElementById('cmd-input');
-        if(!input.value) return;
         
-        document.getElementById('success-modal').style.display = "flex";
-        document.getElementById('success-msg').innerText = "Querying: " + input.value;
-        let fill = 0;
-        const bar = document.getElementById('success-fill');
-        const int = setInterval(() => {
-            fill += 5;
-            bar.style.width = fill + "%";
-            if(fill >= 100) {
-                clearInterval(int);
-                document.getElementById('success-title').innerText = "FETCH COMPLETE";
-                document.getElementById('success-msg').innerText = "Result: Handshake established. Payload ready.";
-            }
-        }, 100);
-        input.value = "";
-    }
+        setTimeout(() => {
 
-    function closeModals() {
-        document.getElementById('success-modal').style.display = "none";
-        document.getElementById('success-fill').style.width = "0%";
-    }
+            logStream.innerHTML = `
+                <div style="color:var(--terminal-green)">
+                ✔ Intelligence Loaded for ${num.innerText}
+                </div>
+            `;
+
+            
+            mapOverlay.style.display = "block";
+            mapOverlay.style.opacity = "0";
+
+            setTimeout(() => {
+                mapOverlay.style.opacity = "1";
+            }, 100);
+
+        }, 120);
+    };
+
+    numberList.appendChild(num);
+}
 </script>
 </body>
 </html>
